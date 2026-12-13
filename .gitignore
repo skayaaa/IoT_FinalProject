@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+mosquitto/passwords.txt
+mosquitto/data/
+data/received.db*
+data/source.db-*
+data/simulator_state.json
+logs/

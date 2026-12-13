@@ -1,0 +1,17 @@
+# Topic permissions per account (Mosquitto ACL format).
+
+# Simulated field devices: publish measurements and own status, receive control commands.
+user simulator
+topic write iot/farm/data/#
+topic readwrite iot/farm/status/simulator
+topic read iot/farm/control/simulator
+
+# Subscriber / ingestion service: read-only.
+user ingestor
+topic read iot/farm/data/#
+topic read iot/farm/status/#
+
+# Dashboard: may only send control commands to the simulator.
+user dashboard
+topic write iot/farm/control/simulator
+topic read iot/farm/status/#

@@ -1,0 +1,113 @@
+# Smart Farm IoT - central configuration.
+# The subscriber re-reads this file while running, so alert thresholds
+# can be changed during a demo without restarting anything.
+
+[site]
+# Local time of the farm. Timestamps are STORED in UTC (ISO-8601 with 'Z');
+# the data generator builds the day/night cycle in this zone and the dashboard
+# shows every time in this zone.
+timezone = "Europe/Istanbul"
+
+[broker]
+host = "127.0.0.1"
+port = 1883
+keepalive = 30
+topic_prefix = "iot/farm"        # data:   iot/farm/data/<device>/<metric>
+                                 # status: iot/farm/status/<client>
+                                 # control: iot/farm/control/simulator
+
+[database]
+source = "data/source.db"        # original dataset (read by the simulator only)
+received = "data/received.db"    # ingested stream (written by the subscriber, read by the dashboard)
+
+[simulator]
+interval_seconds = 2.0           # real seconds between two replay steps (one step = 10 min of field time)
+loop = false                     # start again from the beginning after the last step
+
+# ---------------------------------------------------------------------------
+# Devices and the metrics each one is allowed to send
+# ---------------------------------------------------------------------------
+[devices.zone-01]
+type = "soil"
+location = "Field A - loam"
+metrics = ["soil_moisture", "soil_temp"]
+
+[devices.zone-02]
+type = "soil"
+location = "Field B - clay"
+metrics = ["soil_moisture", "soil_temp"]
+
+[devices.zone-03]
+type = "soil"
+location = "Field C - sandy"
+metrics = ["soil_moisture", "soil_temp"]
+
+[devices.weather-01]
+type = "weather"
+location = "Weather mast"
+metrics = ["air_temp", "air_humidity"]
+
+# Physical limits: values outside these ranges are rejected as sensor faults.
+[metrics.soil_moisture]
+unit = "%"
+min = 0.0
+max = 100.0
+
+[metrics.soil_temp]
+unit = "C"
+min = -20.0
+max = 60.0
+
+[metrics.air_temp]
+unit = "C"
+min = -40.0
+max = 60.0
+
+[metrics.air_humidity]
+unit = "%"
+min = 0.0
+max = 100.0
+
+# ---------------------------------------------------------------------------
+# Alert rules
+#   threshold   : value that starts counting towards an alert
+#   consecutive : how many readings in a row must break the threshold
+#   clear_at    : value the reading must return past to resolve (hysteresis)
+# ---------------------------------------------------------------------------
+[[rules]]
+id = "low_soil_moisture"
+metric = "soil_moisture"
+operator = "<"
+threshold = 25.0
+clear_at = 27.0
+consecutive = 3
+severity = "warning"
+message = "Soil is drying out - irrigation needed"
+
+[[rules]]
+id = "frost_risk"
+metric = "air_temp"
+operator = "<"
+threshold = 2.0
+clear_at = 3.0
+consecutive = 2
+severity = "critical"
+message = "Frost risk - protect crops"
+
+[[rules]]
+id = "heat_stress"
+metric = "air_temp"
+operator = ">"
+threshold = 32.0
+clear_at = 30.0
+consecutive = 2
+severity = "warning"
+message = "Heat stress - check irrigation and shading"
+
+[watchdog]
+no_data_timeout_seconds = 10     # real seconds without a reading before a device is "offline"
+check_every_seconds = 2
+
+[irrigation]
+target_moisture = 35.0           # % volumetric water content we want to keep
+root_zone_depth_mm = 300         # used to turn a moisture deficit into mm of water
